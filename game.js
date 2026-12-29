@@ -15,10 +15,10 @@ canvas.width = 800;
 canvas.height = 450;
 
 // Game constants - tuned for PC feel
-const GRAVITY = 0.06;
-const FLAP = -2.5;
-const PIPE_SPEED = 1.5;
-const PIPE_SPAWN_DISTANCE = 300; // pixels between pipes
+const GRAVITY = 300; // Pixels per second squared
+const FLAP = -180;   // Pixels per second
+const PIPE_SPEED = 120; // Pixels per second
+const PIPE_SPAWN_DISTANCE = 300;
 const PIPE_GAP_MIN = 100;
 const PIPE_GAP_MAX = 200;
 const PIPE_WIDTH = 70;
@@ -34,7 +34,8 @@ let isGameOver = false;
 let isStarted = false;
 let bird;
 let pipes = [];
-let frame = 0;
+let lastTime = 0;
+let animationFrameId = null;
 
 class Bird {
     constructor() {
@@ -51,16 +52,16 @@ class Bird {
         this.velocity = FLAP;
     }
 
-    update() {
-        this.velocity += GRAVITY;
-        this.y += this.velocity;
+    update(dt) {
+        this.velocity += GRAVITY * dt;
+        this.y += this.velocity * dt;
 
         // Tilt based on velocity
-        const targetRotation = Math.min(Math.PI / 4, Math.max(-Math.PI / 4, this.velocity * 0.15));
-        this.rotation += (targetRotation - this.rotation) * 0.2;
+        const targetRotation = Math.min(Math.PI / 4, Math.max(-Math.PI / 4, this.velocity * 0.005));
+        this.rotation += (targetRotation - this.rotation) * 10 * dt;
 
         // Die if hits ground or ceiling
-        if (this.y + this.size > canvas.height || this.y < 0) {
+        if (this.y + this.size > canvas.height - 20 || this.y < 0) {
             this.die();
         }
     }
@@ -68,7 +69,7 @@ class Bird {
     die() {
         this.alive = false;
         this.velocity = 0;
-        this.y = canvas.height - this.size;
+        this.y = canvas.height - 20 - this.size;
         gameOver();
     }
 
@@ -81,7 +82,7 @@ class Bird {
         // Body
         ctx.fillStyle = '#f1c40f';
         ctx.beginPath();
-        ctx.arc(this.x + this.size / 2 + 4, this.y + this.size / 2 - 2, this.size / 2, 0, Math.PI * 2);
+        ctx.arc(this.x + this.size / 2, this.y + this.size / 2, this.size / 2, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = '#000';
         ctx.lineWidth = 2;
@@ -128,14 +129,6 @@ class Bird {
             bottom: this.y + this.size - 4,
         };
     }
-
-    reset() {
-        this.x = BIRD_X;
-        this.y = canvas.height / 2;
-        this.velocity = 0;
-        this.rotation = 0;
-        this.alive = true;
-    }
 }
 
 class Pipe {
@@ -152,8 +145,8 @@ class Pipe {
         this.bottomY = this.topHeight + this.gap;
     }
 
-    update() {
-        this.x -= this.speed;
+    update(dt) {
+        this.x -= this.speed * dt;
     }
 
     draw() {
@@ -168,8 +161,8 @@ class Pipe {
         ctx.strokeRect(this.x - 4, this.topHeight - 24, this.width + 8, 24);
 
         // Bottom pipe
-        ctx.fillRect(this.x, this.bottomY, this.width, canvas.height - this.bottomY);
-        ctx.strokeRect(this.x, this.bottomY, this.width, canvas.height - this.bottomY);
+        ctx.fillRect(this.x, this.bottomY, this.width, canvas.height - this.bottomY - 20);
+        ctx.strokeRect(this.x, this.bottomY, this.width, canvas.height - this.bottomY - 20);
         ctx.fillRect(this.x - 4, this.bottomY, this.width + 8, 24);
         ctx.strokeRect(this.x - 4, this.bottomY, this.width + 8, 24);
     }
@@ -179,7 +172,7 @@ class Pipe {
     }
 
     getBottomBounds() {
-        return { left: this.x, right: this.x + this.width, top: this.bottomY, bottom: canvas.height };
+        return { left: this.x, right: this.x + this.width, top: this.bottomY, bottom: canvas.height - 20 };
     }
 }
 
@@ -188,12 +181,13 @@ function spawnPipe() {
 }
 
 function resetGame() {
+    cancelAnimationFrame(animationFrameId);
+    animationFrameId = null;
     bird = new Bird();
     pipes = [];
     score = 0;
     scoreElement.textContent = '0';
     isGameOver = false;
-    frame = 0;
     gameOverScreen.classList.add('hidden');
     spawnPipe();
 }
@@ -202,12 +196,15 @@ function startGame() {
     resetGame();
     isStarted = true;
     instructionsScreen.classList.add('hidden');
-    requestAnimationFrame(loop);
+    lastTime = performance.now();
+    animationFrameId = requestAnimationFrame(loop);
 }
 
 function restartGame() {
     resetGame();
-    requestAnimationFrame(loop);
+    isStarted = true;
+    lastTime = performance.now();
+    animationFrameId = requestAnimationFrame(loop);
 }
 
 function gameOver() {
@@ -220,6 +217,8 @@ function gameOver() {
     finalScoreElement.textContent = score;
     bestScoreElement.textContent = highScore;
     gameOverScreen.classList.remove('hidden');
+    cancelAnimationFrame(animationFrameId);
+    animationFrameId = null;
 }
 
 function checkCollision(rect1, rect2) {
@@ -229,20 +228,18 @@ function checkCollision(rect1, rect2) {
            rect1.bottom > rect2.top;
 }
 
-function update() {
+function update(dt) {
     if (isGameOver) return;
 
-    bird.update();
+    bird.update(dt);
 
-    // Spawn pipes at regular distance intervals
-    frame++;
     const lastPipe = pipes[pipes.length - 1];
     if (!lastPipe || canvas.width - lastPipe.x >= PIPE_SPAWN_DISTANCE) {
         spawnPipe();
     }
 
     for (let i = pipes.length - 1; i >= 0; i--) {
-        pipes[i].update();
+        pipes[i].update(dt);
 
         const birdBounds = bird.getBounds();
         if (checkCollision(birdBounds, pipes[i].getTopBounds()) ||
@@ -277,11 +274,16 @@ function draw() {
     bird.draw();
 }
 
-function loop() {
-    update();
+function loop(timestamp) {
+    let dt = (timestamp - lastTime) / 1000;
+    if (dt > 0.05) dt = 0.05; // Clamp delta time
+    lastTime = timestamp;
+
+    update(dt);
     draw();
+
     if (!isGameOver) {
-        requestAnimationFrame(loop);
+        animationFrameId = requestAnimationFrame(loop);
     }
 }
 

@@ -12,6 +12,7 @@ body {
     background: #1a1a1a;
     font-family: 'Segoe UI', Arial, sans-serif;
     overflow: hidden;
+    touch-action: none;
 }
 
 .game-container {
@@ -23,7 +24,7 @@ body {
     max-height: 100vh;
 }
 
-score-display {
+.score-display {
     position: absolute;
     top: 15px;
     left: 0;
