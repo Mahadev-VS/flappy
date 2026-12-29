@@ -304,11 +304,12 @@
                 this.width = PIPE_WIDTH;
                 this.speed = PIPE_SPEED;
                 this.passed = false;
+                this.gap = Math.floor(Math.random() * (PIPE_GAP_MAX - PIPE_GAP_MIN + 1)) + PIPE_GAP_MIN;
 
                 const minHeight = 60;
-                const maxHeight = canvas.height - PIPE_GAP - minHeight - 60;
+                const maxHeight = canvas.height - this.gap - minHeight - 60;
                 this.topHeight = Math.floor(Math.random() * (maxHeight - minHeight + 1)) + minHeight;
-                this.bottomY = this.topHeight + PIPE_GAP;
+                this.bottomY = this.topHeight + this.gap;
             }
 
             update() {
