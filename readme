@@ -1,1 +1,26 @@
-yea.. idk
+Flappy Bird Game
+
+A simple Flappy Bird-style game built with HTML5 Canvas and JavaScript.
+
+Features:
+- PC-optimized controls (smooth physics, click/tap to flap)
+- Variable pipe gaps (100-200 pixels randomly for each pipe)
+- High score tracking using localStorage
+- Responsive design for different screen sizes
+
+Controls:
+- Click or tap to flap
+- Spacebar to flap
+- "Play Again" button to restart after game over
+- "Start Game" button to begin
+
+Files:
+- flappy.html - Main game file (includes game.js logic)
+- game.js - Standalone game JavaScript module
+- style.css - Additional CSS styling
+
+Physics:
+- Gravity: 0.06
+- Flap force: -2.5
+- Pipe speed: 1.5 pixels/frame
+- Pipe spawn distance: 300 pixels
