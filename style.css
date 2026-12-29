@@ -23,17 +23,7 @@ body {
     max-height: 100vh;
 }
 
-#game-canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-    max-width: 800px;
-    touch-action: none;
-    -webkit-user-select: none;
-    user-select: none;
-}
-
-.score-display {
+score-display {
     position: absolute;
     top: 15px;
     left: 0;
