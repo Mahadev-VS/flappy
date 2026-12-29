@@ -17,7 +17,7 @@ canvas.height = 450;
 // Game constants - tuned for PC feel
 const GRAVITY = 300; // Pixels per second squared
 const FLAP = -180;   // Pixels per second
-const PIPE_SPEED = 180; // Pixels per second
+const PIPE_SPEED = 150; // Pixels per second
 const PIPE_SPAWN_DISTANCE = 300;
 const PIPE_GAP_MIN = 100;
 const PIPE_GAP_MAX = 200;
