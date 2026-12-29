@@ -39,10 +39,6 @@ score-display {
     letter-spacing: 1px;
 }
 
-#game-canvas {
-    display: block;
-}
-
 .game-over, .instructions {
     position: absolute;
     top: 0;
