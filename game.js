@@ -17,10 +17,11 @@ canvas.height = 450;
 // Game constants - tuned for PC feel
 const GRAVITY = 469; // Pixels per second squared
 const FLAP = -225;   // Pixels per second
-const PIPE_SPEED = 150; // Pixels per second
+const BASE_PIPE_SPEED = 150; // Starting speed
+const MAX_PIPE_SPEED = 230;  // Maximum speed cap
 const PIPE_SPAWN_DISTANCE = 300;
-const PIPE_GAP_MIN = 100;
-const PIPE_GAP_MAX = 200;
+const BASE_PIPE_GAP = 170;   // Starting gap
+const MIN_PIPE_GAP = 120;    // Minimum gap cap
 const PIPE_WIDTH = 70;
 const BIRD_X = 100;
 const BIRD_SIZE = 24;
@@ -135,9 +136,11 @@ class Pipe {
     constructor(x) {
         this.x = x;
         this.width = PIPE_WIDTH;
-        this.speed = PIPE_SPEED;
         this.passed = false;
-        this.gap = Math.floor(Math.random() * (PIPE_GAP_MAX - PIPE_GAP_MIN + 1)) + PIPE_GAP_MIN;
+
+        // Gap narrows as score increases, but stays within playable limits
+        const currentGap = Math.max(MIN_PIPE_GAP, BASE_PIPE_GAP - (score * 0.8));
+        this.gap = currentGap;
 
         const minHeight = 60;
         const maxHeight = canvas.height - this.gap - minHeight - 60;
@@ -145,8 +148,8 @@ class Pipe {
         this.bottomY = this.topHeight + this.gap;
     }
 
-    update(dt) {
-        this.x -= this.speed * dt;
+    update(dt, currentSpeed) {
+        this.x -= currentSpeed * dt;
     }
 
     draw() {
@@ -233,13 +236,16 @@ function update(dt) {
 
     bird.update(dt);
 
+    // Calculate current speed based on score - increases slowly for better feel
+    const currentSpeed = Math.min(MAX_PIPE_SPEED, BASE_PIPE_SPEED + (score * 1.5));
+
     const lastPipe = pipes[pipes.length - 1];
     if (!lastPipe || canvas.width - lastPipe.x >= PIPE_SPAWN_DISTANCE) {
         spawnPipe();
     }
 
     for (let i = pipes.length - 1; i >= 0; i--) {
-        pipes[i].update(dt);
+        pipes[i].update(dt, currentSpeed);
 
         const birdBounds = bird.getBounds();
         if (checkCollision(birdBounds, pipes[i].getTopBounds()) ||
