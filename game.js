@@ -10,11 +10,40 @@ const instructionsScreen = document.getElementById('instructions');
 const restartButton = document.getElementById('restart-button');
 const startButton = document.getElementById('start-button');
 
-// Canvas size - PC friendly wide screen
-canvas.width = 800;
-canvas.height = 450;
+// Parallax Background
+class BackgroundLayer {
+    constructor(y, height, speed, color) {
+        this.y = y;
+        this.height = height;
+        this.speed = speed;
+        this.color = color;
+        this.x = 0;
+    }
 
-// Game constants - tuned for PC feel
+    update(dt, currentSpeed) {
+        this.x -= currentSpeed * this.speed * dt;
+        if (this.x <= -canvas.width) {
+            this.x = 0;
+        }
+    }
+
+    draw() {
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, canvas.width, this.height);
+        ctx.fillRect(this.x + canvas.width, this.y, canvas.width, this.height);
+    }
+}
+
+let backgroundLayers = [];
+function initBackground() {
+    backgroundLayers = [
+        new BackgroundLayer(0, canvas.height - 20, 0.1, '#87CEEB'), // Sky
+        new BackgroundLayer(canvas.height - 150, 130, 0.3, '#bdc3c7'), // Mountains
+        new BackgroundLayer(canvas.height - 80, 60, 0.5, '#7f8c8d') // Closer hills
+    ];
+}
+
+// Update game constants and variables
 const GRAVITY = 469; // Pixels per second squared
 const FLAP = -225;   // Pixels per second
 const BASE_PIPE_SPEED = 150; // Starting speed
@@ -193,6 +222,7 @@ function resetGame() {
     isGameOver = false;
     gameOverScreen.classList.add('hidden');
     spawnPipe();
+    initBackground();
 }
 
 function startGame() {
@@ -239,6 +269,8 @@ function update(dt) {
     // Calculate current speed based on score - increases slowly for better feel
     const currentSpeed = Math.min(MAX_PIPE_SPEED, BASE_PIPE_SPEED + (score * 1.5));
 
+    backgroundLayers.forEach(layer => layer.update(dt, currentSpeed));
+
     const lastPipe = pipes[pipes.length - 1];
     if (!lastPipe || canvas.width - lastPipe.x >= PIPE_SPAWN_DISTANCE) {
         spawnPipe();
@@ -268,6 +300,8 @@ function update(dt) {
 
 function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    backgroundLayers.forEach(layer => layer.draw());
 
     // Ground line
     ctx.fillStyle = '#7f8c8d';
@@ -317,4 +351,5 @@ startButton.addEventListener('click', startGame);
 
 // Initial draw
 bird = new Bird();
+initBackground();
 bird.draw();
